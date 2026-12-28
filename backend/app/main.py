@@ -11,6 +11,7 @@ from backend.app.api import (
     records,
     research,
     gaps,
+    opportunities,
     datasets,
     tools,
     analytics,
@@ -72,6 +73,7 @@ app.include_router(collection.router, prefix=api_v1)
 app.include_router(records.router, prefix=api_v1)
 app.include_router(research.router, prefix=api_v1)
 app.include_router(gaps.router, prefix=api_v1)
+app.include_router(opportunities.router, prefix=api_v1)
 app.include_router(datasets.router, prefix=api_v1)
 app.include_router(tools.router, prefix=api_v1)
 app.include_router(analytics.router, prefix=api_v1)
