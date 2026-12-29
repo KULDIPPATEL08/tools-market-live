@@ -1,0 +1,4 @@
+# Optional local pretrained model backend; not required for the default LSA path.
+# Install an appropriate CPU PyTorch build for your OS first if desired.
+-r requirements.txt
+sentence-transformers>=3.4,<6
