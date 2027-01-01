@@ -1,0 +1,117 @@
+{
+    "requested_backend": "lsa",
+    "embedding_backend": "tfidf-cosine",
+    "records_scanned": 7,
+    "candidate_count": 6,
+    "duplicate_count": 0,
+    "unique_candidate_count": 6,
+    "unclustered_count": 2,
+    "cluster_count": 2,
+    "similarity_threshold": 0.22,
+    "opportunities": [
+        {
+            "cluster_id": "c73bcaadd9498526",
+            "title": "Manual password reset requests are too slow",
+            "representative_record_id": 4,
+            "status": "unvalidated_hypothesis",
+            "evidence_score": 38.33,
+            "score_components": {
+                "support": 0.3608,
+                "host_diversity": 0.4,
+                "coherence": 0.4038
+            },
+            "support_count": 2,
+            "source_host_count": 2,
+            "source_hosts": [
+                "source4.example",
+                "source5.example"
+            ],
+            "evidence_record_ids": [
+                4,
+                5
+            ],
+            "evidence": [
+                {
+                    "record_id": 4,
+                    "title": "Manual password reset requests are too slow",
+                    "problem_excerpt": "Manual password reset requests are too slow",
+                    "url": "https://source4.example/thread",
+                    "source_name": null,
+                    "source_type": null,
+                    "source_host": "source4.example",
+                    "published_at": "2026-01-01T00:00:00",
+                    "collected_at": null,
+                    "similarity_to_representative": 1.0
+                },
+                {
+                    "record_id": 5,
+                    "title": "Manual password reset workflow takes hours",
+                    "problem_excerpt": "Manual password reset workflow takes hours",
+                    "url": "https://source5.example/thread",
+                    "source_name": null,
+                    "source_type": null,
+                    "source_host": "source5.example",
+                    "published_at": "2026-01-01T00:00:00",
+                    "collected_at": null,
+                    "similarity_to_representative": 0.4038
+                }
+            ],
+            "suggested_next_step": "Review source excerpts, check existing solutions, and interview target customers."
+        },
+        {
+            "cluster_id": "17f8af97ad4a7f76",
+            "title": "Manual invoice reconciliation takes hours every month",
+            "representative_record_id": 1,
+            "status": "unvalidated_hypothesis",
+            "evidence_score": 34.38,
+            "score_components": {
+                "support": 0.3608,
+                "host_diversity": 0.4,
+                "coherence": 0.2458
+            },
+            "support_count": 2,
+            "source_host_count": 2,
+            "source_hosts": [
+                "source1.example",
+                "source2.example"
+            ],
+            "evidence_record_ids": [
+                1,
+                2
+            ],
+            "evidence": [
+                {
+                    "record_id": 1,
+                    "title": "Manual invoice reconciliation takes hours every month",
+                    "problem_excerpt": "Manual invoice reconciliation takes hours every month",
+                    "url": "https://source1.example/thread",
+                    "source_name": null,
+                    "source_type": null,
+                    "source_host": "source1.example",
+                    "published_at": "2026-01-01T00:00:00",
+                    "collected_at": null,
+                    "similarity_to_representative": 1.0
+                },
+                {
+                    "record_id": 2,
+                    "title": "Invoice reconciliation is manual and time-consuming",
+                    "problem_excerpt": "Invoice reconciliation is manual and time-consuming",
+                    "url": "https://source2.example/thread",
+                    "source_name": null,
+                    "source_type": null,
+                    "source_host": "source2.example",
+                    "published_at": "2026-01-01T00:00:00",
+                    "collected_at": null,
+                    "similarity_to_representative": 0.2458
+                }
+            ],
+            "suggested_next_step": "Review source excerpts, check existing solutions, and interview target customers."
+        }
+    ],
+    "limitations": [
+        "English heuristic candidate gate; not a trained problem classifier.",
+        "Evidence scores are heuristic corpus-support indicators, not market demand or success probabilities.",
+        "Different hosts do not establish independent customers or independent sources.",
+        "No competitor or willingness-to-pay validation is performed."
+    ]
+}

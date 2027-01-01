@@ -40,22 +40,39 @@ const examples=[
   score_components:{},suggested_next_step:'Ask someone to walk you through the last time this happened.',
   evidence:[a,b].map((problem_excerpt,j)=>({record_id:2*i+j+1,title:'Fictional interview '+(j+1),problem_excerpt}))
 }));
+const shelfKey='scoutboard.briefs.v1';
+let shelf=[], browsing=false;
+try {
+  const stored=JSON.parse(localStorage.getItem(shelfKey)||'[]');
+  if(Array.isArray(stored)) shelf=stored.filter(x=>x && Array.isArray(x.evidence) && x.score_components);
+} catch {}
+function saveShelf(next){
+  try { localStorage.setItem(shelfKey,JSON.stringify(next)); }
+  catch { $('status').textContent='Browser storage unavailable. Export this brief instead.'; return false; }
+  shelf=next;
+  updateCount();
+  return true;
+}
+function updateCount(){ $('saved').textContent='Saved briefs ('+shelf.length+')'; }
+updateCount();
+function keyFor(row){return JSON.stringify([row.cluster_id,row.evidence.map(e=>e.record_id)]);}
 let rows=[], current, example=false, run='';
 const notes=new Map();
 function sourceUrl(value){
   try { const url=new URL(value); if(['http:','https:'].includes(url.protocol)) return url.href; } catch {}
   return '';
 }
-function show(data, demo){
+function show(data, demo, saved=false){
+  browsing=saved;
   rows=data.opportunities;
   example=demo;
   current=null;
   $('search').value='';
   $('limits').replaceChildren();
   for(const note of data.limitations||[]) node('p',note,$('limits'));
-  run=demo?'EXAMPLE · Fictional records and scores':
-    [data.records_scanned+' records scanned',data.duplicate_count+' duplicates',rows.length+' groups shown',data.embedding_backend,new Date().toLocaleString()].join(' · ');
-  $('status').textContent=run+(rows.length?'':' · No recurring problems found. Add more sources or increase the scan size.');
+  run=saved?'Saved on this browser · Snapshots may be outdated':demo?'EXAMPLE · Fictional records and scores':
+    [data.records_scanned+' records scanned',data.duplicate_count+' duplicates',rows.length+' of '+data.cluster_count+' groups shown',data.candidate_count+' candidates',data.unclustered_count+' ungrouped','threshold '+data.similarity_threshold,data.embedding_backend,new Date().toLocaleString()].join(' · ');
+  $('status').textContent=run+(rows.length?'':saved?' · No saved briefs yet.':' · No recurring problems found. Add more sources or increase the scan size.');
   $('results').hidden=!rows.length;
   render();
 }
@@ -81,7 +98,10 @@ function render(){
     };
   }
   const r=current;
-  const noteKey=JSON.stringify([example,r.cluster_id,r.evidence.map(e=>e.record_id)]);
+  const noteKey=keyFor(r);
+  const original=shelf.find(x=>keyFor(x)===noteKey);
+  const provenance=browsing?r.savedRun:run;
+  if(browsing) node('p',provenance,detail);
   node('small',example?'Fictional example':'Unvalidated hypothesis',detail);
   node('h3',r.title,detail);
   node('p',r.suggested_next_step,detail);
@@ -89,7 +109,8 @@ function render(){
   node('summary','Evidence score '+r.evidence_score+'/100 · '+r.source_host_count+' source domains',stats);
   for(const [name,value] of Object.entries(r.score_components)) node('div',name.replaceAll('_',' ')+': '+value,stats);
   node('p','A ranking signal, not a probability of success.',stats);
-  const lines=['# '+r.title,run,'Unvalidated hypothesis · Evidence score '+r.evidence_score+'/100',r.suggested_next_step];
+  const lines=['# '+r.title,provenance,'Unvalidated hypothesis · Evidence score '+r.evidence_score+'/100',r.suggested_next_step];
+  if(r.support_count>r.evidence.length) node('p','Showing '+r.evidence.length+' of '+r.support_count+' supporting records.',detail);
   for(const e of r.evidence){
     const section=node('section','',detail,'source');
     const meta=['#'+e.record_id,e.source_host||e.source_name,(e.published_at||e.collected_at||'').slice(0,10)].filter(Boolean).join(' · ');
@@ -101,13 +122,30 @@ function render(){
     node('p',e.problem_excerpt,section);
     lines.push(meta+' — '+e.title,e.problem_excerpt,url);
   }
-  node('label','Review note · temporary until exported',detail).htmlFor='note';
+  node('label','Review note · save changes or export before leaving',detail).htmlFor='note';
   const note=node('textarea','',detail);
   note.id='note';
   note.rows=3;
   note.placeholder='What would disprove this hypothesis?';
-  note.value=notes.get(noteKey)||'';
+  note.value=notes.get(noteKey)??original?.savedNote??'';
   note.oninput=()=>notes.set(noteKey,note.value);
+  if(!example){
+    const save=node('button',original?'Update snapshot':'Save to browser',detail);
+    save.onclick=()=>{
+      const snapshot={...r,savedNote:note.value,savedRun:provenance};
+      if(saveShelf([snapshot,...shelf.filter(x=>keyFor(x)!==noteKey)])){
+        $('status').textContent='Snapshot saved on this browser only.';
+        save.textContent='Update snapshot';
+        if(browsing){ rows=shelf; current=snapshot; render(); }
+      }
+    };
+    if(browsing) node('button','Remove snapshot',detail,'plain').onclick=()=>{
+      if(saveShelf(shelf.filter(x=>keyFor(x)!==noteKey))){
+        notes.delete(noteKey);
+        show({opportunities:shelf},false,true);
+      }
+    };
+  }
   node('button','Export brief ↓',detail).onclick=()=>{
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob([[...lines,'Review note',note.value].join('\n\n')],{type:'text/plain;charset=utf-8'}));
@@ -116,6 +154,7 @@ function render(){
     setTimeout(()=>URL.revokeObjectURL(link.href),10000);
   };
 }
+$('saved').onclick=()=>show({opportunities:shelf},false,true);
 $('method').onclick=()=>document.querySelector('dialog').showModal();
 $('search').oninput=render;
 $('sort').onchange=render;
@@ -124,9 +163,8 @@ $('sample').onclick=()=>{
   $('desk').scrollIntoView();
 };
 $('scan').onclick=async()=>{
-  $('scan').disabled=$('sample').disabled=true;
-  $('results').hidden=true;
-  $('limits').replaceChildren();
+  $('saved').disabled=$('scan').disabled=$('sample').disabled=true;
+  const previous=run;
   $('status').textContent='Grouping stored records…';
   $('desk').scrollIntoView();
   try{
@@ -135,13 +173,13 @@ $('scan').onclick=async()=>{
     if(token) headers.Authorization='Bearer '+token;
     const res=await fetch('/api/v1/opportunities/discover',{
       method:'POST',headers,signal:AbortSignal.timeout(90000),
-      body:JSON.stringify({max_records:Number($('size').value),method:'lsa'})
+      body:JSON.stringify({max_records:Number($('size').value),method:'lsa',similarity_threshold:Number($('threshold').value),min_cluster_size:Number($('minimum').value)})
     });
     if(!res.ok) throw new Error(String(res.status));
     show(await res.json(),false);
   }catch(err){
-    $('status').textContent=err.message==='429'?'A scan is already running. Try again shortly.':'Scan unavailable. Check the backend and retry, or explore the fictional example.';
+    $('status').textContent=($('results').hidden?'':previous+' · Previous results retained. ')+(err.message==='429'?'A scan is already running. Try again shortly.':'Scan unavailable. Check the backend and retry, or explore the fictional example.');
   }finally{
-    $('scan').disabled=$('sample').disabled=false;
+    $('saved').disabled=$('scan').disabled=$('sample').disabled=false;
   }
 };

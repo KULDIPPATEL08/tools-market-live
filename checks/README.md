@@ -12,4 +12,6 @@ Show Explore example, filter by pricing, inspect the two fictional interviews an
 
 From the project root run python -m unittest backend.tests.test_evidence and the existing pytest suite with backend dependencies installed. For browser checks install Python Playwright and Chromium, start python -m http.server 8099 -d frontend/public, then run python checks/desk_browser.py in a second terminal. The browser test mocks discovery responses and writes desktop and mobile screenshots. Separately verify a real scan and the workspace links with both servers running.
 
-Notes live in memory only. Export before leaving. Numeric citation checks only verify membership in the retrieved record set. Inspect each source for factual support. Existing stored legacy opportunity entries are unchanged.
+Unsaved notes live in memory. Use Save to browser to keep a local snapshot including source excerpts. Saved briefs are visible to others using the same browser profile. Remove snapshots on shared machines. Numeric citation checks only verify membership in the retrieved record set. Inspect each source for factual support. Existing stored legacy opportunity entries are unchanged.
+
+Run node checks/desk_logic.cjs from the repository root to exercise desk behavior with a minimal DOM substitute. The fixture uses invented records processed by the CPU engine at threshold 0.22. Run python -m unittest backend.tests.test_scan_excerpts backend.tests.test_evidence for excerpt, cluster-size and citation regressions. These checks complement the browser and API tests.

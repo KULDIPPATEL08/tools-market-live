@@ -63,6 +63,9 @@ async def run_rule_now(rule_id: int, db: Session = Depends(get_db)):
         gaps = analyze_and_generate_gaps(db)
         result["gaps_detected"] = len(gaps)
 
+    else:
+        raise HTTPException(status_code=422, detail="Unsupported automation action")
+
     rule.last_run_at = datetime.utcnow()
     db.commit()
     return {"status": status, "executed_at": rule.last_run_at, "details": result}

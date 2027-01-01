@@ -15,6 +15,8 @@ export const AutomationPage: React.FC = () => {
   const [isNewRuleModalOpen, setIsNewRuleModalOpen] = useState(false);
   const [runningRuleId, setRunningRuleId] = useState<number | null>(null);
 
+  const [outcome, setOutcome] = useState('');
+
   // Form
   const [name, setName] = useState('');
   const [triggerType, setTriggerType] = useState('interval');
@@ -28,7 +30,20 @@ export const AutomationPage: React.FC = () => {
 
   const runRuleMutation = useMutation({
     mutationFn: (id: number) => api.runRule(id),
-    onMutate: (id) => setRunningRuleId(id),
+    onMutate: (id) => {
+      setRunningRuleId(id);
+      setOutcome('Running rule…');
+    },
+    onSuccess: (result, id) => {
+      const sources: { source: string; error?: string }[] = result.details?.synced_sources ?? [];
+      const failed = sources.filter(s => s.error).map(s => s.source);
+      const detail = result.details?.gaps_detected != null
+        ? result.details.gaps_detected + ' gaps detected'
+        : (sources.length - failed.length) + ' of ' + sources.length + ' sources synced';
+      setOutcome('Rule ' + id + ' · ' + result.status + ' · ' + detail +
+        (failed.length ? ' · Failed sources: ' + failed.join(', ') : ''));
+    },
+    onError: (error) => setOutcome('Run failed · ' + error.message),
     onSettled: () => {
       setRunningRuleId(null);
       queryClient.invalidateQueries({ queryKey: ['automation-rules'] });
@@ -79,6 +94,7 @@ export const AutomationPage: React.FC = () => {
         </Button>
       </div>
 
+      <p role="status" className="text-sm text-slate-200">{outcome}</p>
       {isLoading ? (
         <LoadingSkeleton rows={3} />
       ) : rules?.length === 0 ? (
@@ -125,6 +141,7 @@ export const AutomationPage: React.FC = () => {
                     variant="primary"
                     size="sm"
                     onClick={() => runRuleMutation.mutate(rule.id)}
+                    disabled={runningRuleId !== null}
                     isLoading={isExecuting}
                     leftIcon={<Play className="w-3.5 h-3.5 fill-current" />}
                   >
@@ -232,4 +249,3 @@ export const AutomationPage: React.FC = () => {
     </div>
   );
 };
-

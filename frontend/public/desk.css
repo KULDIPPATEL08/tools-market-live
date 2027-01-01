@@ -53,3 +53,7 @@ header{padding:14px 0}.intro{width:100%}.cover{padding:30px 0 43vw}#print{width:
 h2{font-size:30px}.bar h2,input{width:100%}.columns{display:block}
 article{border:0;padding:22px 0}#list{max-height:255px;border-bottom:1px solid}
 }
+.tuning{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;padding-bottom:15px}
+.tuning button{margin-left:auto}
+article>button{margin:5px 14px 5px 0}
+@media(max-width:780px){.tuning button{margin-left:0}.tuning label{width:100%;display:flex;align-items:center;justify-content:space-between}}

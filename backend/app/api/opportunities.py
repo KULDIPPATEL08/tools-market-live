@@ -88,7 +88,7 @@ def discover(request: DiscoveryRequest, db: Session = Depends(get_db)):
         signals = [
             Signal(
                 record_id=row.id, title=row.title,
-                text=(row.description or row.content_excerpt or ""),
+                text="\n".join(filter(None, (row.description, row.content_excerpt))),
                 url=row.original_url, source_name=row.source_name,
                 source_type=row.source_type, published_at=row.published_at,
                 collected_at=row.collected_at,

@@ -20,6 +20,11 @@
 </div></section>
 <section id="desk" aria-label="Research results">
 <div class="bar"><h2>Field notes</h2><label>Recent records <select id="size"><option>100</option><option selected>500</option><option>1000</option></select></label><button id="method" class="plain">Methodology</button></div>
+<div class="tuning">
+<label>Match strength <select id="threshold"><option value="0.22">Broad</option><option value="0.36" selected>Balanced</option><option value="0.60">Strict</option></select></label>
+<label>Minimum records per group <select id="minimum"><option>2</option><option>3</option><option>5</option></select></label>
+<button id="saved" class="plain">Saved briefs</button>
+</div>
 <div id="status" role="status">Choose a scan to review your stored records.</div>
 <div id="results" hidden>
 <div class="tools"><input type="search" id="search" aria-label="Filter results" placeholder="Filter by topic or source…"><select id="sort" aria-label="Sort results"><option value="evidence_score">Highest evidence score</option><option value="source_host_count">Most source domains</option><option value="support_count">Most records</option></select></div>
@@ -31,5 +36,5 @@
 <dialog><form method="dialog"><button class="plain">Close ×</button></form><h2>Reading the evidence</h2>
 <p>A scan groups similar accounts from your stored records. It does not fetch new pages. Add sources in the workspace to expand your collection.</p>
 <p>Scores rank the strength of a group on a 0–100 scale. They do not predict sales. Two domains may repeat the same story. Check dates, authors and original links before drawing conclusions.</p>
-<p>Review notes stay in this browser tab until you reload. Export a brief to keep them.</p><div id="limits"></div></dialog>
+<p>Broad matching finds looser connections. Strict matching requires more similar wording. Changes apply on the next scan. Save a snapshot to this browser or export it. Unsaved edits disappear on reload.</p><div id="limits"></div></dialog>
 </body></html>

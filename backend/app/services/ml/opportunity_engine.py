@@ -75,11 +75,12 @@ def _canonical_url(url: str) -> tuple[str, str]:
 
 def _problem_text(signal: Signal) -> str:
     title = _clean(signal.title or "")[:512]
-    body = _clean(signal.text or "")[:MAX_TEXT]
+    body = (signal.text or "")[:2 * MAX_TEXT]
     # Use only the title + relevant sentence snippets to reduce topic drift.
     pieces = [title] if title else []
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", body):
-        if PROBLEM_PATTERN.search(sentence) and _normalized(sentence) != _normalized(title):
+        sentence = _clean(sentence)
+        if PROBLEM_PATTERN.search(sentence) and sentence not in pieces and _normalized(sentence) != _normalized(title):
             pieces.append(sentence)
     combined = ". ".join(pieces)[:MAX_TEXT]
     if len(_normalized(combined).split()) < 3 or not PROBLEM_PATTERN.search(combined):
