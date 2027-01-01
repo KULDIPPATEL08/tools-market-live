@@ -35,6 +35,7 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 
 # Copy backend code
 COPY backend/ ./backend/
+COPY operations/ ./operations/
 COPY pytest.ini ./
 
 # Copy built frontend from Stage 1 into frontend/dist

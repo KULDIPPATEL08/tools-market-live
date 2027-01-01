@@ -1,6 +1,8 @@
+> For isolated accounts, Redis jobs and scheduled PostgreSQL backups see the [team deployment runbook](docs/workspaces.md).
+
 # Running a private Scoutboard workspace
 
-The Docker image uses production mode. It supports a single owner, one worker and one replica. Do not expose the development server to the internet. All data in a database belongs to one workspace. Production skips demo seeding, disables the development account API and requires sign-in for the desk and workspace. The health check remains public.
+The default Compose setup uses production mode. It supports a single owner, one worker and one replica. Do not expose the development server to the internet. All data in a database belongs to one workspace. Production skips demo seeding, disables the development account API and requires sign-in for the desk and workspace. The health check remains public.
 
 ## Before starting
 
@@ -12,7 +14,7 @@ Set PUBLIC_ORIGIN to the exact external HTTPS origin without a trailing slash. S
 python -c 'import bcrypt,getpass; p=getpass.getpass().encode(); assert 20<=len(p)<=72; print(bcrypt.hashpw(p,bcrypt.gensalt(12)).decode())'
 ```
 
-Pass the literal hash through the environment. If using a Compose .env file, single-quote the value to preserve dollar signs. Keep credentials out of Git. When running outside Docker set APP_ENV=production, DEBUG=false and DATABASE_URL to a durable database. Use a dedicated origin and a private browser profile. Saved briefs persist on this device after logout.
+Pass the literal hash through the environment. If using a Compose .env file, single-quote the value to preserve dollar signs. Keep credentials out of Git. When running outside Docker set APP_ENV=production, DEBUG=false and DATABASE_URL to a durable database. Use a dedicated origin and a private browser profile. Production snapshots are stored in the workspace database. Legacy browser-only snapshots are not imported.
 
 ## Release checks
 

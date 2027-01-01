@@ -76,7 +76,7 @@ def discover(request: DiscoveryRequest, db: Session = Depends(get_db)):
     """Scan recent stored records without mutating the database or fetching URLs."""
     # Only overlapping identical scans of this single workspace share a result.
     # Never retain results across scans or wait while holding a SQL connection.
-    key = request.model_dump_json()
+    key = (db.info.get("workspace"), request.model_dump_json())
     with _inflight_guard:
         future = _inflight.get(key)
         leader = future is None

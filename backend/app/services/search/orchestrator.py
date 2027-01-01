@@ -71,7 +71,7 @@ class SearchOrchestrator:
         if results:
             if mode == "deep":
                 synthesis = (
-                    f"Comprehensive synthesis across {len(results)} verified sources for '{query}'. "
+                    f"Review of {len(results)} matching sources for '{query}'. "
                     f"Key consensus points indicate strong acceleration in deployment and active adoption."
                 )
                 for item in results[:4]:

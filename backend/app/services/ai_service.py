@@ -1,8 +1,9 @@
-from backend.app.services.evidence import terms, cited_sources, excerpts
+from backend.app.services.evidence import cited_sources, excerpts
 import httpx
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from starlette.concurrency import run_in_threadpool
+from backend.app.services.search.hybrid import rank
 from backend.app.core.config import settings
 from backend.app.models.record import CollectedRecord
 
@@ -24,13 +25,7 @@ async def ask_research_assistant(
     if context_record_ids:
         records = query.filter(CollectedRecord.id.in_(context_record_ids)).all()
     else:
-        # Search by keyword match with punctuation stripped
-        tokens = terms(question)
-        if tokens:
-            conditions = [CollectedRecord.title.ilike(f"%{t}%") | CollectedRecord.description.ilike(f"%{t}%") for t in tokens]
-            records = query.filter(or_(*conditions) if len(conditions) > 1 else conditions[0]).order_by(CollectedRecord.collected_at.desc()).limit(6).all()
-        else:
-            records = []
+        records = [row for row, _, _ in await run_in_threadpool(rank, db, question)]
 
     if not records:
         return excerpts([], [])

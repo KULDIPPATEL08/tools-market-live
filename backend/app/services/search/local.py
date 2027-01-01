@@ -1,3 +1,5 @@
+from starlette.concurrency import run_in_threadpool
+from .hybrid import rank
 from typing import List
 from sqlalchemy.orm import Session
 from backend.app.models.record import CollectedRecord
@@ -18,22 +20,17 @@ class LocalSearchProvider(BaseSearchProvider):
         term = f"%{query}%"
 
         # Search Collected Records
-        recs = self.db.query(CollectedRecord).filter(
-            (CollectedRecord.title.ilike(term)) | 
-            (CollectedRecord.description.ilike(term)) |
-            (CollectedRecord.tags.ilike(term))
-        ).order_by(CollectedRecord.collected_at.desc()).limit(max_results).all()
-
-        for r in recs:
+        ranked = await run_in_threadpool(rank, self.db, query, max_results)
+        for r, score, method in ranked:
             results.append(SearchResultItem(
                 title=r.title,
                 url=r.original_url,
-                snippet=r.description or r.content or "",
+                snippet=r.description or "",
                 source=f"Internal: {r.source_name or 'Scoutboard Ingest'}",
                 published_date=r.published_at.strftime("%Y-%m-%d") if r.published_at else None,
                 category=r.category,
-                relevance_score=0.99,
-                metadata={"record_id": r.id, "engine": "local_sqlite"}
+                relevance_score=round(score, 4),
+                metadata={"record_id": r.id, "engine": method}
             ))
 
         # Search Startups if mode is startup or all

@@ -1,0 +1,68 @@
+x-workspace: &workspace
+  APP_ENV: production
+  PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?HTTPS origin required}
+  OWNER_PASSWORD_HASH: ${OWNER_PASSWORD_HASH:?Set owner hash}
+  WORKSPACE_ACCOUNTS: ${WORKSPACE_ACCOUNTS:?Set account hashes}
+  DATABASE_URL: postgresql+psycopg://scout:${SCOUT_PASSWORD:?Set an alphanumeric password}@postgres:5432/scoutboard
+  REDIS_URL: redis://:${QUEUE_PASSWORD:?Set an alphanumeric password}@redis:6379/0
+  SEARCH_PROVIDER: local
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: scoutboard
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?Set a separate administrator password}
+      SCOUT_PASSWORD: ${SCOUT_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./operations/init-role.sh:/docker-entrypoint-initdb.d/init-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U postgres -d scoutboard"]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${QUEUE_PASSWORD}
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${QUEUE_PASSWORD}"]
+    volumes: [queue:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+  web:
+    build: .
+    restart: unless-stopped
+    environment: *workspace
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  worker:
+    build: .
+    environment: *workspace
+    restart: unless-stopped
+    command: ["python","-m","operations.worker"]
+    healthcheck: {disable: true}
+    depends_on:
+      web: {condition: service_healthy}
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    entrypoint: ["sh", "/ops/schedule.sh"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: scoutboard
+      PGUSER: scout
+      PGPASSWORD: ${SCOUT_PASSWORD}
+      BACKUP_DIR: /backups
+    volumes:
+      - ./operations:/ops:ro
+      - archives:/backups
+    depends_on:
+      web: {condition: service_healthy}
+volumes:
+  pgdata:
+  queue:
+  archives:

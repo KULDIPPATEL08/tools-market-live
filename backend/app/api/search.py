@@ -1,7 +1,7 @@
 from typing import Optional, List
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.app.core.database import get_db
 from backend.app.services.search.orchestrator import SearchOrchestrator
@@ -12,10 +12,10 @@ from backend.app.models.research import ResearchEvidence, ResearchProject
 router = APIRouter(prefix="/search", tags=["Universal Web Search"])
 
 class SearchRequest(BaseModel):
-    query: str
+    query: str = Field(min_length=1, max_length=500)
     mode: str = "quick"  # quick, deep, startup, ai, market, technology
     provider: Optional[str] = None  # auto, duckduckgo, brave, tavily, local
-    max_results: int = 10
+    max_results: int = Field(10, ge=1, le=50)
 
 class SaveSearchResultRequest(BaseModel):
     project_id: int

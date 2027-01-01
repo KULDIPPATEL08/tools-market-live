@@ -20,3 +20,7 @@ aiofiles>=23.2.1
 numpy>=1.24,<3
 scikit-learn>=1.4,<2
 threadpoolctl>=3.2,<4
+
+psycopg[binary]>=3.2,<4
+redis>=5,<7
+rq>=2.3,<3

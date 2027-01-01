@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text, Float, ForeignKey
+from sqlalchemy import Index, Column, Integer, String, Boolean, DateTime, Text, Float, ForeignKey
 from sqlalchemy.orm import relationship
 from backend.app.core.database import Base
 
@@ -35,3 +35,7 @@ class CollectedRecord(Base):
 
     source = relationship("Source", backref="records")
 
+
+
+Index("ix_records_recent", CollectedRecord.collected_at.desc(), CollectedRecord.id.desc())
+Index("ix_records_category_recent", CollectedRecord.category, CollectedRecord.collected_at.desc())

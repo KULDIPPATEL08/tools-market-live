@@ -1,4 +1,4 @@
-"""Single-process, single-owner production workspace. Sessions die on restart."""
+"""Single-process workspace accounts. Sessions die on restart."""
 from collections import deque
 from secrets import token_urlsafe
 from time import monotonic
@@ -19,11 +19,12 @@ body{background:#f8f6ef;color:#20241f;margin:14vh auto;padding:24px;max-width:40
 h1{font:46px Georgia;border-top:2px solid;padding-top:22px}input,button{box-sizing:border-box;width:100%;padding:14px;margin:10px 0;font:inherit}
 button{background:#20241f;color:white;border:0;cursor:pointer}small{color:#b9371b;letter-spacing:2px}
 </style><small>SCOUTBOARD / PRIVATE WORKSPACE</small><h1>Sign in</h1>
-<form method="post" action="/signin"><label>Owner password<input type="password" name="password"
+<form method="post" action="/signin"><label>Account<input name="account" value="owner" required autocomplete="username"></label><label>Password<input type="password" name="password"
 required autocomplete="current-password"></label><button>Open research desk</button></form></html>"""
 
 
 def protect(app, settings):
+    accounts = {"owner": settings.OWNER_PASSWORD_HASH, **settings.WORKSPACE_ACCOUNTS}
     sessions = {}
     attempts = deque()
     host = urlsplit(settings.PUBLIC_ORIGIN).netloc
@@ -43,10 +44,14 @@ def protect(app, settings):
             if not size.isdecimal() or len(size) > 9 or int(size) > limit:
                 return JSONResponse({"detail": "Bounded request required"}, 413)
         token = request.cookies.get(COOKIE)
-        if path != "/signin" and sessions.get(token, 0) <= monotonic():
+        expires, account = sessions.get(token, (0, None))
+        if path != "/signin" and expires <= monotonic():
             if path.startswith("/api/"):
                 return JSONResponse({"detail": "Sign in required"}, 401)
             return RedirectResponse("/signin", status_code=303)
+        if request.headers.get("x-workspace", account) != account:
+            return JSONResponse({"detail": "Account changed. Reload this page."}, 409)
+        request.state.workspace = account
         response = await call_next(request)
         response.headers.update({
             "X-Content-Type-Options": "nosniff",
@@ -63,7 +68,7 @@ def protect(app, settings):
         return HTMLResponse(LOGIN)
 
     @app.post("/signin")
-    async def enter(password: str = Form(...)):
+    async def enter(request: Request, password: str = Form(...), account: str = Form("owner")):
         now = monotonic()
         while attempts and attempts[0] <= now - 60:
             attempts.popleft()
@@ -72,16 +77,18 @@ def protect(app, settings):
                                 headers={"Retry-After": "60"})
         attempts.append(now)
         if len(password.encode()) > 72 or not await run_in_threadpool(
-            verify_password, password, settings.OWNER_PASSWORD_HASH
-        ):
-            return HTMLResponse(LOGIN.replace("Owner password", "Incorrect password. Try again"), 401)
+            verify_password, password, accounts.get(account, settings.OWNER_PASSWORD_HASH)
+        ) or account not in accounts:
+            return HTMLResponse(LOGIN.replace("<h1>Sign in</h1>", "<h1>Sign in</h1>Incorrect account or password."), 401)
         for key in list(sessions):
-            if sessions[key] <= now:
+            if sessions[key][0] <= now:
                 del sessions[key]
-        if len(sessions) >= 8:
-            del sessions[next(iter(sessions))]
+        prior = [key for key, (_, name) in sessions.items() if name == account]
+        if len(prior) >= 8:
+            del sessions[prior[0]]
+        sessions.pop(request.cookies.get(COOKIE), None)
         token = token_urlsafe(32)
-        sessions[token] = now + LIFETIME
+        sessions[token] = (now + LIFETIME, account)
         response = RedirectResponse("/desk.html", status_code=303)
         response.set_cookie(COOKIE, token, secure=True, httponly=True,
                             samesite="strict", max_age=LIFETIME)

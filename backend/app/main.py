@@ -1,5 +1,5 @@
 import logging
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.core.config import settings
@@ -81,6 +81,10 @@ if production:
     protect(app, settings)
 else:
     app.include_router(auth.router, prefix=api_v1)
+from backend.app.api import workspaces
+from backend.app.core.observe import install
+install(app, production)
+app.include_router(workspaces.router, prefix=api_v1)
 app.include_router(sources.router, prefix=api_v1)
 app.include_router(collection.router, prefix=api_v1)
 app.include_router(records.router, prefix=api_v1)
@@ -105,7 +109,7 @@ if os.path.exists(frontend_dist):
     app.mount("/assets", StaticFiles(directory=os.path.join(frontend_dist, "assets")), name="assets")
 
     @app.get("/{full_path:path}", include_in_schema=False)
-    async def serve_spa_app(full_path: str):
+    async def serve_spa_app(full_path: str, request: Request):
         from fastapi import HTTPException
         if full_path.startswith("api/"):
             raise HTTPException(404)
@@ -114,13 +118,19 @@ if os.path.exists(frontend_dist):
         file_path = os.path.realpath(os.path.join(frontend_dist, full_path))
         if os.path.commonpath([frontend_dist, file_path]) != frontend_dist:
             raise HTTPException(404)
-        if os.path.exists(file_path) and os.path.isfile(file_path):
+        if os.path.isfile(file_path) and not (production and full_path == "index.html"):
             if production and full_path == "desk.html":
                 from fastapi.responses import HTMLResponse
                 from pathlib import Path
                 page = Path(file_path).read_text(encoding="utf-8")
+                page = page.replace("<html ", f'<html data-workspace="{request.state.workspace}" data-queue="{int(bool(settings.REDIS_URL))}" ')
                 return HTMLResponse(page.replace("<footer>", '<footer><form method="post" action="/signout"><button>Sign out</button></form>'))
             return FileResponse(file_path)
+        if production:
+            from pathlib import Path
+            from fastapi.responses import HTMLResponse
+            spa = Path(frontend_dist, "index.html").read_text(encoding="utf-8")
+            return HTMLResponse(spa.replace("<html ", f'<html data-workspace="{request.state.workspace}" '))
         return FileResponse(os.path.join(frontend_dist, "index.html"))
 
 

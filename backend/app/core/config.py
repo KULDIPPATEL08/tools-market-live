@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     APP_ENV: Literal["development", "production"] = "development"
     PUBLIC_ORIGIN: str = ""
     OWNER_PASSWORD_HASH: str = ""
+    WORKSPACE_ACCOUNTS: dict[str, str] = {}
+    REDIS_URL: str = ""
+    QUEUE_NAME: str = "scoutboard"
+    RERANKER_PATH: str = ""
 
     @model_validator(mode="after")
     def validate_deployment(self):
@@ -27,6 +31,15 @@ class Settings(BaseSettings):
             import re
             if not re.fullmatch(r"\$2[aby]\$(12|13|14)\$[./A-Za-z0-9]{53}", self.OWNER_PASSWORD_HASH):
                 raise ValueError("Configure OWNER_PASSWORD_HASH (bcrypt cost 12–14)")
+            if self.WORKSPACE_ACCOUNTS and not self.DATABASE_URL.startswith(("postgresql://", "postgresql+psycopg://")):
+                raise ValueError("Additional accounts require PostgreSQL")
+            for name, encoded in self.WORKSPACE_ACCOUNTS.items():
+                if name == "owner" or not re.fullmatch(r"[a-z][a-z0-9_]{1,30}", name):
+                    raise ValueError("Invalid workspace name")
+                if not re.fullmatch(r"\$2[aby]\$(12|13|14)\$[./A-Za-z0-9]{53}", encoded):
+                    raise ValueError("Each account requires a bcrypt hash")
+        elif self.WORKSPACE_ACCOUNTS:
+            raise ValueError("Workspace accounts require production mode")
         return self
     
     # Database

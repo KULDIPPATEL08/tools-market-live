@@ -18,7 +18,9 @@ const BASE_URL = '/api/v1';
 async function fetchJSON<T>(url: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('scoutboard_token');
   const headers = new Headers(options.headers || {});
-  if (token && !headers.has('Authorization')) {
+  const workspace = document.documentElement.dataset.workspace;
+  if (workspace) headers.set('X-Workspace', workspace);
+  if (!workspace && token && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${token}`);
   }
   if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
@@ -26,6 +28,7 @@ async function fetchJSON<T>(url: string, options: RequestInit = {}): Promise<T> 
   }
 
   const response = await fetch(url, { ...options, headers });
+  if (workspace && response.status === 401) window.location.replace('/signin');
   if (!response.ok) {
     let errMsg = `Request failed: ${response.status} ${response.statusText}`;
     try {

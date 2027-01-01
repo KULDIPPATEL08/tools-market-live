@@ -24,6 +24,8 @@ def init_database():
     Base.metadata.create_all(bind=engine)
 
     if settings.APP_ENV == "production":
+        from backend.app.core.database import provision
+        provision()
         return
     db = SessionLocal()
     try:

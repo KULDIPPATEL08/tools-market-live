@@ -46,12 +46,7 @@ def test_ai_radar():
 def test_universal_search():
     db = SessionLocal()
     search_req = SearchRequest(query="Sarvam", mode="startup", provider="local")
-    coro = perform_search(search_req, db)
-    try:
-        coro.send(None)
-        res = None
-    except StopIteration as e:
-        res = e.value
+    res = asyncio.run(perform_search(search_req, db))
 
     assert res is not None
     assert res.total_results >= 1

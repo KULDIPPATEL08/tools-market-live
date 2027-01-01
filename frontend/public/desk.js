@@ -40,12 +40,29 @@ const examples=[
   score_components:{},suggested_next_step:'Ask someone to walk you through the last time this happened.',
   evidence:[a,b].map((problem_excerpt,j)=>({record_id:2*i+j+1,title:'Fictional interview '+(j+1),problem_excerpt}))
 }));
+const workspace=document.documentElement?.dataset?.workspace;
+const queued=document.documentElement?.dataset?.queue==='1';
+const scoped=workspace?{'X-Workspace':workspace}:{};
+let revision=0;
 const shelfKey='scoutboard.briefs.v1';
 let shelf=[], browsing=false;
 try {
-  const stored=JSON.parse(localStorage.getItem(shelfKey)||'[]');
+  const stored=workspace?[]:JSON.parse(localStorage.getItem(shelfKey)||'[]');
   if(Array.isArray(stored)) shelf=stored.filter(x=>x && Array.isArray(x.evidence) && x.score_components);
 } catch {}
+async function persist(next){
+  try{
+    const response=await fetch('/api/v1/workspace/briefs',{method:'PUT',headers:{...scoped,'Content-Type':'application/json'},body:JSON.stringify({items:next,revision})});
+    if(!response.ok) throw Error();
+    revision=(await response.json()).revision;
+    shelf=next;
+    updateCount();
+    return true;
+  }catch{
+    $('status').textContent='Save failed. Export your edits before reloading.';
+    return false;
+  }
+}
 function saveShelf(next){
   try { localStorage.setItem(shelfKey,JSON.stringify(next)); }
   catch { $('status').textContent='Browser storage unavailable. Export this brief instead.'; return false; }
@@ -70,7 +87,7 @@ function show(data, demo, saved=false){
   $('search').value='';
   $('limits').replaceChildren();
   for(const note of data.limitations||[]) node('p',note,$('limits'));
-  run=saved?'Saved on this browser · Snapshots may be outdated':demo?'EXAMPLE · Fictional records and scores':
+  run=saved?(workspace?'Saved in your workspace':'Saved on this browser')+' · Snapshots may be outdated':demo?'EXAMPLE · Fictional records and scores':
     [data.records_scanned+' records scanned',data.duplicate_count+' duplicates',rows.length+' of '+data.cluster_count+' groups shown',data.candidate_count+' candidates',data.unclustered_count+' ungrouped','threshold '+data.similarity_threshold,data.embedding_backend,new Date().toLocaleString()].join(' · ');
   $('status').textContent=run+(rows.length?'':saved?' · No saved briefs yet.':' · No recurring problems found. Add more sources or increase the scan size.');
   $('results').hidden=!rows.length;
@@ -130,17 +147,19 @@ function render(){
   note.value=notes.get(noteKey)??original?.savedNote??'';
   note.oninput=()=>notes.set(noteKey,note.value);
   if(!example){
-    const save=node('button',original?'Update snapshot':'Save to browser',detail);
-    save.onclick=()=>{
+    const save=node('button',original?'Update snapshot':workspace?'Save to workspace':'Save to browser',detail);
+    save.onclick=async()=>{
       const snapshot={...r,savedNote:note.value,savedRun:provenance};
-      if(saveShelf([snapshot,...shelf.filter(x=>keyFor(x)!==noteKey)])){
-        $('status').textContent='Snapshot saved on this browser only.';
+      const next=[snapshot,...shelf.filter(x=>keyFor(x)!==noteKey)];
+      if(workspace?await persist(next):saveShelf(next)){
+        $('status').textContent=workspace?'Saved in your workspace.':'Snapshot saved on this browser only.';
         save.textContent='Update snapshot';
         if(browsing){ rows=shelf; current=snapshot; render(); }
       }
     };
-    if(browsing) node('button','Remove snapshot',detail,'plain').onclick=()=>{
-      if(saveShelf(shelf.filter(x=>keyFor(x)!==noteKey))){
+    if(browsing) node('button','Remove snapshot',detail,'plain').onclick=async()=>{
+      const next=shelf.filter(x=>keyFor(x)!==noteKey);
+      if(workspace?await persist(next):saveShelf(next)){
         notes.delete(noteKey);
         show({opportunities:shelf},false,true);
       }
@@ -168,19 +187,43 @@ $('scan').onclick=async()=>{
   $('status').textContent='Grouping stored records…';
   $('desk').scrollIntoView();
   try{
-    const headers={'Content-Type':'application/json'};
-    const token=localStorage.getItem('scoutboard_token');
+    const headers={...scoped,'Content-Type':'application/json'};
+    const token=!workspace&&localStorage.getItem('scoutboard_token');
     if(token) headers.Authorization='Bearer '+token;
-    const res=await fetch('/api/v1/opportunities/discover',{
+    const res=await fetch(queued?'/api/v1/workspace/jobs':'/api/v1/opportunities/discover',{
       method:'POST',headers,signal:AbortSignal.timeout(90000),
       body:JSON.stringify({max_records:Number($('size').value),method:'lsa',similarity_threshold:Number($('threshold').value),min_cluster_size:Number($('minimum').value)})
     });
     if(res.status===401){ location.assign('/signin'); return; }
     if(!res.ok) throw new Error(String(res.status));
-    show(await res.json(),false);
+    const data=await res.json();
+    if(!queued) return show(data,false);
+    $('status').textContent='Scan queued. Waiting for a worker…';
+    for(let i=0;i<180;i++){
+      await new Promise(done=>setTimeout(done,1000));
+      const poll=await fetch('/api/v1/workspace/jobs/'+data.id,{headers:scoped,signal:AbortSignal.timeout(10000)});
+      if(!poll.ok) throw Error();
+      const job=await poll.json();
+      if(job.state==='finished') return show(job.result,false);
+      if(['failed','stopped','canceled'].includes(job.state)) throw Error();
+      $('status').textContent='Discovery · '+job.state;
+    }
+    throw Error();
   }catch(err){
     $('status').textContent=($('results').hidden?'':previous+' · Previous results retained. ')+(err.message==='429'?'A scan is already running. Try again shortly.':'Scan unavailable. Check the backend and retry, or explore the fictional example.');
   }finally{
     $('saved').disabled=$('scan').disabled=$('sample').disabled=false;
   }
 };
+
+if(workspace){
+  $('saved').disabled=true;
+  fetch('/api/v1/workspace/briefs',{headers:scoped}).then(async response=>{
+    if(!response.ok) throw Error();
+    const data=await response.json();
+    revision=data.revision;
+    shelf=data.items;
+    updateCount();
+    $('saved').disabled=false;
+  }).catch(()=>{$('status').textContent='Could not load saved briefs. Refresh to retry.';});
+}
