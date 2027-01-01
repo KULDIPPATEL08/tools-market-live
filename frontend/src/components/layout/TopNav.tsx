@@ -71,7 +71,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenSidebar }) => {
   return (
     <header className="sticky top-0 z-30 h-13 bg-[#0E0E12] border-b border-zinc-800/80 px-4 sm:px-6 flex items-center justify-between">
       {/* Left section: Mobile menu + Search trigger */}
-      <div className="flex items-center space-x-3 flex-1 max-w-xl">
+      <div className="flex items-center space-x-3 flex-1 min-w-0 max-w-xl">
         <button
           onClick={onOpenSidebar}
           className="p-1.5 text-zinc-400 hover:text-white rounded lg:hidden hover:bg-zinc-800"
@@ -83,7 +83,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenSidebar }) => {
         {/* Search Bar Button (Raycast style) */}
         <button
           onClick={() => setIsSearchOpen(true)}
-          className="flex items-center w-full max-w-sm px-2.5 py-1 text-xs text-zinc-400 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded transition-all cursor-pointer group"
+          className="flex items-center min-w-0 w-full max-w-sm px-2.5 py-1 text-xs text-zinc-400 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded transition-all cursor-pointer group"
         >
           <Search className="w-3.5 h-3.5 mr-2 text-zinc-500 group-hover:text-zinc-300" />
           <span className="flex-1 text-left truncate">Search platform records, sources, research...</span>

@@ -175,6 +175,7 @@ $('scan').onclick=async()=>{
       method:'POST',headers,signal:AbortSignal.timeout(90000),
       body:JSON.stringify({max_records:Number($('size').value),method:'lsa',similarity_threshold:Number($('threshold').value),min_cluster_size:Number($('minimum').value)})
     });
+    if(res.status===401){ location.assign('/signin'); return; }
     if(!res.ok) throw new Error(String(res.status));
     show(await res.json(),false);
   }catch(err){

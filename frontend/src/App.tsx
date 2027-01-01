@@ -10,7 +10,7 @@ import { ResearchWorkspacePage } from './pages/ResearchWorkspacePage';
 import { ToolsWorkspacePage } from './pages/ToolsWorkspacePage';
 import { DatasetExplorerPage } from './pages/DatasetExplorerPage';
 import { GapBoardPage } from './pages/GapBoardPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
+const AnalyticsPage = React.lazy(() => import('./pages/AnalyticsPage').then(m => ({default:m.AnalyticsPage})));
 import { AutomationPage } from './pages/AutomationPage';
 import { SavedItemsPage } from './pages/SavedItemsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -52,7 +52,7 @@ export const App: React.FC = () => {
             <Route path="tools" element={<ToolsWorkspacePage />} />
             <Route path="gaps" element={<GapBoardPage />} />
             <Route path="datasets" element={<DatasetExplorerPage />} />
-            <Route path="analytics" element={<AnalyticsPage />} />
+            <Route path="analytics" element={<React.Suspense fallback={<p>Loading analytics…</p>}><AnalyticsPage /></React.Suspense>} />
             <Route path="automation" element={<AutomationPage />} />
             <Route path="saved" element={<SavedItemsPage />} />
             <Route path="settings" element={<SettingsPage />} />

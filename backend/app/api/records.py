@@ -18,8 +18,8 @@ def list_records(
     is_saved: Optional[bool] = None,
     is_bookmarked: Optional[bool] = None,
     sort_by: str = Query("recent"),
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db)
 ):
     query = db.query(CollectedRecord)

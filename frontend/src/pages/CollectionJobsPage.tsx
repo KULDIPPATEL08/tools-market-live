@@ -120,7 +120,7 @@ export const CollectionJobsPage: React.FC = () => {
       </Card>
 
       {/* Filter Tabs */}
-      <div className="flex items-center space-x-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-mono text-slate-500 uppercase mr-1">Status:</span>
         {['', 'completed', 'running', 'failed', 'pending'].map((st) => (
           <button

@@ -1,33 +1,20 @@
 from datetime import datetime
 import re
-import httpx
 from bs4 import BeautifulSoup
 from typing import Dict, Any
-from backend.app.core.ssrf import is_safe_url
+from backend.app.core.public_fetch import read_public_text
 
 async def fetch_webpage(url: str) -> Dict[str, Any]:
     """
     Safely fetches a web page and extracts structured metadata and readable content.
     Includes strict SSRF and size limit protections.
     """
-    is_safe, error = is_safe_url(url)
-    if not is_safe:
-        raise ValueError(f"SSRF Security Violation: {error}")
-
     headers = {
         "User-Agent": "Scoutboard-Intelligence-Bot/1.0 (+https://scoutboard.local)",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
     }
 
-    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
-        resp = await client.get(url, headers=headers)
-        resp.raise_for_status()
-        
-        # Check content size
-        if len(resp.content) > 5 * 1024 * 1024:
-            raise ValueError("Target webpage exceeds maximum allowed size (5MB).")
-            
-        html = resp.text
+    html = await read_public_text(url, headers)
 
     soup = BeautifulSoup(html, "html.parser")
 

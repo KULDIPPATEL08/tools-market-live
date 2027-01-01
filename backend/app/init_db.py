@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime
+from backend.app.core.config import settings
 from backend.app.core.database import Base, engine, SessionLocal
 from backend.app.core.security import get_password_hash
 from backend.app.models.user import User
@@ -22,6 +23,8 @@ def init_database():
     logger.info("Creating database tables...")
     Base.metadata.create_all(bind=engine)
 
+    if settings.APP_ENV == "production":
+        return
     db = SessionLocal()
     try:
         # 1. Create Default Demo User

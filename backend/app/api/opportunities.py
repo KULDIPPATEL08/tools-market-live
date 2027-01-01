@@ -1,4 +1,5 @@
 """Phase 1 discovery API. The existing /gaps routes remain the research baseline."""
+from concurrent.futures import Future, TimeoutError
 from threading import Lock
 from typing import Literal
 
@@ -16,6 +17,8 @@ from backend.app.services.ml.opportunity_engine import (
 
 router = APIRouter(prefix="/opportunities", tags=["Semantic Opportunity Discovery"])
 _scan_lock = Lock()
+_inflight_guard = Lock()
+_inflight = {}
 
 
 class DiscoveryRequest(BaseModel):
@@ -71,6 +74,32 @@ class DiscoveryResponse(BaseModel):
 @router.post("/discover", response_model=DiscoveryResponse)
 def discover(request: DiscoveryRequest, db: Session = Depends(get_db)):
     """Scan recent stored records without mutating the database or fetching URLs."""
+    # Only overlapping identical scans of this single workspace share a result.
+    # Never retain results across scans or wait while holding a SQL connection.
+    key = request.model_dump_json()
+    with _inflight_guard:
+        future = _inflight.get(key)
+        leader = future is None
+        if leader:
+            future = _inflight[key] = Future()
+    if not leader:
+        try:
+            return future.result(timeout=60)
+        except TimeoutError:
+            raise HTTPException(503, "Scan still running", headers={"Retry-After": "5"})
+    try:
+        result = _run_scan(request, db)
+        future.set_result(result)
+        return result
+    except Exception as exc:
+        future.set_exception(exc)
+        raise
+    finally:
+        with _inflight_guard:
+            _inflight.pop(key, None)
+
+
+def _run_scan(request, db):
     if not _scan_lock.acquire(blocking=False):
         raise HTTPException(status_code=429, detail="A discovery scan is already running.")
     try:

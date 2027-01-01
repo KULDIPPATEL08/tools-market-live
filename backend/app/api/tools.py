@@ -94,7 +94,7 @@ async def import_file_tool(
     File ingestion tool supporting CSV and JSON with schema mapping.
     """
     filename = file.filename or "unknown"
-    content_bytes = await file.read()
+    content_bytes = await file.read(10 * 1024 * 1024 + 1)
     
     if len(content_bytes) > 10 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File exceeds maximum allowed size (10MB).")

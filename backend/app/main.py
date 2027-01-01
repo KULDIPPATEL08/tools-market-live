@@ -28,18 +28,19 @@ from backend.app.api import (
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("scoutboard")
 
+production = settings.APP_ENV == "production"
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description="Unified Intelligence Discovery, Research, Data Collection, and AI-Assisted Analysis Platform",
-    docs_url=f"{settings.API_V1_STR}/docs",
-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    docs_url=None if production else f"{settings.API_V1_STR}/docs",
+    openapi_url=None if production else f"{settings.API_V1_STR}/openapi.json",
 )
 
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all during local dev for seamless front/back communication
+    allow_origins=[settings.PUBLIC_ORIGIN] if production else settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -54,6 +55,14 @@ def on_startup():
 # Healthcheck
 @app.get("/api/health", tags=["System"])
 def healthcheck():
+    from sqlalchemy import text
+    from backend.app.core.database import engine
+    from fastapi import HTTPException
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        raise HTTPException(status_code=503, detail="Database unavailable")
     return {
         "status": "healthy",
         "service": settings.PROJECT_NAME,
@@ -63,11 +72,15 @@ def healthcheck():
 
 import os
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 
 # Register all modular routers under API v1
 api_v1 = settings.API_V1_STR
-app.include_router(auth.router, prefix=api_v1)
+if production:
+    from backend.app.core.owner import protect
+    protect(app, settings)
+else:
+    app.include_router(auth.router, prefix=api_v1)
 app.include_router(sources.router, prefix=api_v1)
 app.include_router(collection.router, prefix=api_v1)
 app.include_router(records.router, prefix=api_v1)
@@ -93,8 +106,20 @@ if os.path.exists(frontend_dist):
 
     @app.get("/{full_path:path}", include_in_schema=False)
     async def serve_spa_app(full_path: str):
-        file_path = os.path.join(frontend_dist, full_path)
+        from fastapi import HTTPException
+        if full_path.startswith("api/"):
+            raise HTTPException(404)
+        if full_path == "":
+            return RedirectResponse("/desk.html")
+        file_path = os.path.realpath(os.path.join(frontend_dist, full_path))
+        if os.path.commonpath([frontend_dist, file_path]) != frontend_dist:
+            raise HTTPException(404)
         if os.path.exists(file_path) and os.path.isfile(file_path):
+            if production and full_path == "desk.html":
+                from fastapi.responses import HTMLResponse
+                from pathlib import Path
+                page = Path(file_path).read_text(encoding="utf-8")
+                return HTMLResponse(page.replace("<footer>", '<footer><form method="post" action="/signout"><button>Sign out</button></form>'))
             return FileResponse(file_path)
         return FileResponse(os.path.join(frontend_dist, "index.html"))
 

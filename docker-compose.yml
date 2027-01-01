@@ -8,17 +8,18 @@ services:
     container_name: scoutboard-platform
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       - PORT=8000
       - HOST=0.0.0.0
       - DEBUG=False
-      - DATABASE_URL=sqlite:///./scoutboard.db
-      - SECRET_KEY=prod-secret-scoutboard-replace-in-cloud-deployment
+      - APP_ENV=production
+      - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN}
+      - OWNER_PASSWORD_HASH=${OWNER_PASSWORD_HASH:?Set OWNER_PASSWORD_HASH}
       - AI_PROVIDER=local
       - ALLOW_PRIVATE_IPS=False
     volumes:
-      - scoutboard_data:/app
+      - scoutboard_private_data:/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
       interval: 30s
@@ -26,5 +27,5 @@ services:
       retries: 3
 
 volumes:
-  scoutboard_data:
+  scoutboard_private_data:
 

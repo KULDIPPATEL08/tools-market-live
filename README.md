@@ -1,3 +1,5 @@
+> **Deployment update** — Docker now requires an HTTPS origin and an owner password hash. Follow the [production guide](docs/production.md) before using older setup instructions. Local development uses demo data.
+
 # Scoutboard — Intelligence Discovery & Research Platform
 
 Scoutboard is a unified, production-minded intelligence discovery, research, data collection, and AI-assisted analysis platform. It enables engineers, researchers, founders, and analysts to collect data from legitimate sources, organize evidence, identify market/technical trends, and uncover intelligence gaps.

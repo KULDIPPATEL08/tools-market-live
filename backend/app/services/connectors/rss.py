@@ -1,26 +1,18 @@
 from datetime import datetime
 import time
 import feedparser
-import httpx
 from typing import List, Dict, Any
-from backend.app.core.ssrf import is_safe_url
+from backend.app.core.public_fetch import read_public_text
 
 async def fetch_rss_feed(url: str) -> List[Dict[str, Any]]:
     """
     Fetches and parses an RSS or Atom feed.
     Validates URL against SSRF before connecting.
     """
-    is_safe, error = is_safe_url(url)
-    if not is_safe:
-        raise ValueError(f"SSRF check failed: {error}")
+    headers = {"User-Agent": "Scoutboard-Intelligence-Bot/1.0"}
+    content = await read_public_text(url, headers)
 
-    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
-        headers = {"User-Agent": "Scoutboard-Intelligence-Bot/1.0 (+https://scoutboard.local)"}
-        resp = await client.get(url, headers=headers)
-        resp.raise_for_status()
-        content = resp.text
-
-    feed = feedparser.parse(content)
+    feed = feedparser.parse(content.encode("utf-8"))
     if feed.bozo and not feed.entries:
         raise ValueError(f"Failed to parse RSS/Atom feed: {feed.get('bozo_exception', 'Malformed XML')}")
 

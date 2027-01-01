@@ -26,3 +26,16 @@ jobs:
       - run: node checks/desk_logic.cjs
       - run: python checks/live_desk.py
       - run: python -m pytest -q --tb=short
+      - run: python -m checks.production
+      - run: python checks/owner_browser.py
+      - name: Build and smoke-test the production image
+        run: |
+          docker build -t scoutboard-ci .
+          export PUBLIC_ORIGIN=https://desk.example
+          export OWNER_PASSWORD_HASH="$(python -c 'import bcrypt,secrets;print(bcrypt.hashpw(secrets.token_bytes(32),bcrypt.gensalt()).decode())')"
+          docker compose config -q
+          docker run -d --name verify-owner -p 127.0.0.1:18080:8000 -e PUBLIC_ORIGIN -e OWNER_PASSWORD_HASH scoutboard-ci
+          trap 'docker rm -f verify-owner' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:18080/api/health
+          test "$(docker exec verify-owner id -u)" = 10001
+          test "$(curl -sS -H 'Host: desk.example' -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/v1/records)" = 401

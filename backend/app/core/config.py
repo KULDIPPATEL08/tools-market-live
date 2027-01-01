@@ -1,4 +1,7 @@
 import os
+from typing import Literal
+from urllib.parse import urlsplit
+from pydantic import model_validator
 from typing import List
 from pydantic_settings import BaseSettings
 
@@ -8,14 +11,29 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     
     PORT: int = 8000
-    HOST: str = "0.0.0.0"
-    DEBUG: bool = True
+    HOST: str = "127.0.0.1"
+    DEBUG: bool = False
+    APP_ENV: Literal["development", "production"] = "development"
+    PUBLIC_ORIGIN: str = ""
+    OWNER_PASSWORD_HASH: str = ""
+
+    @model_validator(mode="after")
+    def validate_deployment(self):
+        if self.APP_ENV == "production":
+            origin = urlsplit(self.PUBLIC_ORIGIN)
+            if (origin.scheme != "https" or not origin.hostname or origin.username or
+                    self.PUBLIC_ORIGIN != f"https://{origin.netloc}" or self.DEBUG or self.ALLOW_PRIVATE_IPS):
+                raise ValueError("Set an exact HTTPS PUBLIC_ORIGIN, disable debug and private connectors")
+            import re
+            if not re.fullmatch(r"\$2[aby]\$(12|13|14)\$[./A-Za-z0-9]{53}", self.OWNER_PASSWORD_HASH):
+                raise ValueError("Configure OWNER_PASSWORD_HASH (bcrypt cost 12–14)")
+        return self
     
     # Database
     DATABASE_URL: str = "sqlite:///./scoutboard.db"
     
     # Security
-    SECRET_KEY: str = "dev-secret-key-scoutboard-super-secure-change-in-prod-xyz-2026"
+    SECRET_KEY: str = os.urandom(32).hex()
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     
@@ -50,6 +68,7 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         extra = "allow"
+        hide_input_in_errors = True
 
 settings = Settings()
 
