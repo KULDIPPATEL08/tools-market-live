@@ -10,7 +10,7 @@ async def fetch_rss_feed(url: str) -> List[Dict[str, Any]]:
     Validates URL against SSRF before connecting.
     """
     headers = {"User-Agent": "Scoutboard-Intelligence-Bot/1.0"}
-    content = await read_public_text(url, headers)
+    content, _, _ = await read_public_text(url, headers)
 
     feed = feedparser.parse(content.encode("utf-8"))
     if feed.bozo and not feed.entries:

@@ -14,7 +14,7 @@ async def fetch_webpage(url: str) -> Dict[str, Any]:
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
     }
 
-    html = await read_public_text(url, headers)
+    html, final_url, status_code = await read_public_text(url, headers)
 
     soup = BeautifulSoup(html, "html.parser")
 
@@ -73,14 +73,14 @@ async def fetch_webpage(url: str) -> Dict[str, Any]:
         "title": title,
         "description": description,
         "content": content,
-        "original_url": str(resp.url),
+        "original_url": final_url,
         "author": author,
         "published_at": published_at or datetime.utcnow(),
         "tags": "Web, Public Page",
         "category": "Web Article",
         "metadata": {
-            "status_code": resp.status_code,
-            "canonical_url": str(resp.url)
+            "status_code": status_code,
+            "canonical_url": final_url
         }
     }
 

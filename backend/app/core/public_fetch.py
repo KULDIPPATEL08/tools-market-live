@@ -8,7 +8,7 @@ from .config import settings
 from .ssrf import is_safe_url
 
 
-async def read_public_text(url: str, headers: dict) -> str:
+async def read_public_text(url: str, headers: dict) -> tuple[str, str, int]:
     async with httpx.AsyncClient(timeout=settings.REQUEST_TIMEOUT_SECONDS,
                                  follow_redirects=False, headers=headers) as client:
         for _ in range(5):
@@ -25,5 +25,6 @@ async def read_public_text(url: str, headers: dict) -> str:
                     if len(content) + len(block) > settings.MAX_CONTENT_LENGTH_BYTES:
                         raise ValueError("Source exceeds configured size limit")
                     content.extend(block)
-                return content.decode(response.encoding or "utf-8", errors="replace")
+                return (content.decode(response.encoding or "utf-8", errors="replace"),
+                        str(response.url), response.status_code)
     raise ValueError("Too many redirects")
