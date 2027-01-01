@@ -15,3 +15,20 @@ From the project root run python -m unittest backend.tests.test_evidence and the
 Unsaved notes live in memory. Use Save to browser to keep a local snapshot including source excerpts. Saved briefs are visible to others using the same browser profile. Remove snapshots on shared machines. Numeric citation checks only verify membership in the retrieved record set. Inspect each source for factual support. Existing stored legacy opportunity entries are unchanged.
 
 Run node checks/desk_logic.cjs from the repository root to exercise desk behavior with a minimal DOM substitute. The fixture uses invented records processed by the CPU engine at threshold 0.22. Run python -m unittest backend.tests.test_scan_excerpts backend.tests.test_evidence for excerpt, cluster-size and citation regressions. These checks complement the browser and API tests.
+
+## Live local end-to-end run
+
+From the repository root, with Python 3.12 and Node.js installed, run
+
+```sh
+python -m pip install -r backend/requirements.txt playwright
+python -m playwright install chromium
+npm --prefix frontend ci
+npm --prefix frontend run build
+python checks/live_desk.py
+python -m pytest -q
+```
+
+Set CHROMIUM_BIN to use an existing Chromium executable. The live script launches the production build through Uvicorn on a temporary loopback port. It imports two invented records through HTTP into a fresh SQLite database, runs discovery, checks both sources, saves a note, reloads, verifies the downloaded file and removes the snapshot at two viewport widths. It also checks initial rendering of the workspace routes on desktop. It does not stub the backend or use an existing database.
+
+Pytest now initializes an independent temporary database. Its default mode still uses real hostname resolution and GitHub. For isolated runs set SCOUTBOARD_TEST_OFFLINE=1 before invoking pytest. Only the two source registration lookups and the GitHub repository response use fixtures in this mode. A passing offline suite does not validate external connectivity.

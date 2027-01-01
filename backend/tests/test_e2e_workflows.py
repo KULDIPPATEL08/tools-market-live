@@ -10,7 +10,7 @@ async def async_client():
         yield client
 
 @pytest.mark.asyncio
-async def test_workflow_a_signup_add_rss_search_save(async_client):
+async def test_workflow_a_signup_add_rss_search_save(async_client, source_dns):
     """
     Workflow A:
     User signs up -> adds RSS source -> triggers sync -> sees records -> searches -> saves discovery

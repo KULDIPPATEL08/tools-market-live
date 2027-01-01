@@ -51,7 +51,7 @@ async def test_auth_login_and_me(async_client):
     assert me_resp.json()["email"] == "demo@scoutboard.local"
 
 @pytest.mark.asyncio
-async def test_sources_crud(async_client):
+async def test_sources_crud(async_client, source_dns):
     resp = await async_client.get("/api/v1/sources")
     assert resp.status_code == 200
     sources = resp.json()
@@ -149,7 +149,7 @@ async def test_dead_startup_gap_scanning(async_client):
     assert any("Dead Startup Gap" in g["category"] for g in gaps)
 
 @pytest.mark.asyncio
-async def test_tool_gathering_engine(async_client):
+async def test_tool_gathering_engine(async_client, github_repo_response):
     # Test curated tools catalog
     resp = await async_client.get("/api/v1/tools/curated-tools")
     assert resp.status_code == 200
@@ -162,7 +162,7 @@ async def test_tool_gathering_engine(async_client):
         "/api/v1/tools/gather-tool",
         data={"query_or_url": "vllm-project/vllm"}
     )
-    assert resp2.status_code == 200
+    assert resp2.status_code == 200, resp2.text
     res = resp2.json()
     assert res["status"] == "gathered"
     assert "tool" in res
