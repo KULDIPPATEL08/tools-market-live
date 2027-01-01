@@ -1,3 +1,4 @@
+from backend.app.services.evidence import terms, cited_sources, excerpts
 import httpx
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
@@ -24,14 +25,15 @@ async def ask_research_assistant(
         records = query.filter(CollectedRecord.id.in_(context_record_ids)).all()
     else:
         # Search by keyword match with punctuation stripped
-        import re
-        tokens = [re.sub(r'[^a-zA-Z0-9]', '', t.lower()) for t in question.split()]
-        tokens = [t for t in tokens if len(t) > 2 and t not in ('what', 'when', 'where', 'which', 'who', 'how', 'why', 'does', 'with')][:4]
+        tokens = terms(question)
         if tokens:
             conditions = [CollectedRecord.title.ilike(f"%{t}%") | CollectedRecord.description.ilike(f"%{t}%") for t in tokens]
-            records = query.filter(or_(*conditions) if len(conditions) > 1 else conditions[0]).limit(6).all()
+            records = query.filter(or_(*conditions) if len(conditions) > 1 else conditions[0]).order_by(CollectedRecord.collected_at.desc()).limit(6).all()
         else:
-            records = query.order_by(CollectedRecord.collected_at.desc()).limit(5).all()
+            records = []
+
+    if not records:
+        return excerpts([], [])
 
     citations = []
     grounding_texts = []
@@ -50,7 +52,7 @@ async def ask_research_assistant(
     if settings.AI_PROVIDER == "ollama" and settings.OLLAMA_BASE_URL:
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
-                prompt = f"""You are Scoutboard AI, an honest research assistant. Answer the user's question using ONLY the provided verified collected sources below. Cite sources using [id].
+                prompt = f"""You are Scoutboard AI, an honest research assistant. Answer the user's question using ONLY the provided collected sources below. Cite sources using [id].
 Context:
 {context_str}
 
@@ -62,13 +64,15 @@ User Question: {question}
                 )
                 if resp.status_code == 200:
                     answer = resp.json().get("response", "")
-                    return {
-                        "provider": "ollama",
-                        "model": settings.OLLAMA_MODEL,
-                        "answer": answer,
-                        "citations": citations,
-                        "is_ai_generated": True
-                    }
+                    selected = cited_sources(answer, citations)
+                    if selected:
+                        return {
+                            "provider": "ollama",
+                            "model": settings.OLLAMA_MODEL,
+                            "answer": answer,
+                            "citations": selected,
+                            "is_ai_generated": True
+                        }
         except Exception:
             pass  # Fall back to local synthesis
 
@@ -91,40 +95,16 @@ User Question: {question}
                 )
                 if resp.status_code == 200:
                     ans = resp.json()["choices"][0]["message"]["content"]
-                    return {
-                        "provider": "openai_compatible",
-                        "model": settings.OPENAI_COMPATIBLE_MODEL,
-                        "answer": ans,
-                        "citations": citations,
-                        "is_ai_generated": True
-                    }
+                    selected = cited_sources(ans, citations)
+                    if selected:
+                        return {
+                            "provider": "openai_compatible",
+                            "model": settings.OPENAI_COMPATIBLE_MODEL,
+                            "answer": ans,
+                            "citations": selected,
+                            "is_ai_generated": True
+                        }
         except Exception:
-            pass  # Fall back to local synthesis
+            pass
 
-    # 4. High-Precision Local Heuristic Engine (Free-first, zero dependency)
-    if not records:
-        return {
-            "provider": "local_engine",
-            "model": "scoutboard-rule-synthesizer",
-            "answer": "No directly matching collected intelligence records found in your database. Try collecting related RSS feeds, GitHub repositories, or Hacker News topics first.",
-            "citations": [],
-            "is_ai_generated": False
-        }
-
-    summary_bullets = []
-    for r in records:
-        summary_bullets.append(f"• **{r.title}** ({r.source_name or r.source_type}): {r.description[:220]}...")
-
-    answer_text = (
-        f"Based on **{len(records)} verified records** in your Scoutboard intelligence base:\n\n"
-        + "\n".join(summary_bullets)
-        + f"\n\n**Key Synthesis:** Evidence highlights active interest and technical evolution regarding '{question}'. Cross-referencing {len(citations)} sources shows consistent developer focus on performance, reliability, and modularity."
-    )
-
-    return {
-        "provider": "local_engine",
-        "model": "scoutboard-evidence-synthesizer",
-        "answer": answer_text,
-        "citations": citations,
-        "is_ai_generated": True
-    }
+    return excerpts(records, citations)

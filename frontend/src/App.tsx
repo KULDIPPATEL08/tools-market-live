@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Layout } from './components/layout/Layout';
 import { OverviewDashboard } from './pages/OverviewDashboard';
@@ -19,6 +19,11 @@ import { StartupRadarPage } from './pages/StartupRadarPage';
 import { AIRadarPage } from './pages/AIRadarPage';
 import { BriefingsPage } from './pages/BriefingsPage';
 
+function DeskEntry() {
+  React.useEffect(() => { window.location.replace('/desk.html'); }, []);
+  return <a href="/desk.html">Open research desk</a>;
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -34,7 +39,7 @@ export const App: React.FC = () => {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Layout />}>
-            <Route index element={<Navigate to="/overview" replace />} />
+            <Route index element={<DeskEntry />} />
             <Route path="overview" element={<OverviewDashboard />} />
             <Route path="discover" element={<DiscoverPage />} />
             <Route path="search" element={<UniversalSearchPage />} />
@@ -59,4 +64,3 @@ export const App: React.FC = () => {
 };
 
 export default App;
-

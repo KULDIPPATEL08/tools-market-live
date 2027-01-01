@@ -1,0 +1,15 @@
+# Scoutboard research desk
+
+Start the existing FastAPI server and Vite frontend. Open /desk.html or the root URL. The desk uses POST /api/v1/opportunities/discover with the CPU LSA method. It reads stored records only. The original dashboard stays at /overview.
+
+## Demo introduction
+
+“Founders often hear the same complaint several times. Are those independent accounts, or is everyone repeating one story? Scoutboard groups similar reports and lets you inspect the source of each one. I use the review note to decide what to ask in my next customer interview.”
+
+Show Explore example, filter by pricing, inspect the two fictional interviews and export a note. Switch to Scan collection for actual stored data. Never present the example as real feedback.
+
+## Verification
+
+From the project root run python -m unittest backend.tests.test_evidence and the existing pytest suite with backend dependencies installed. For browser checks install Python Playwright and Chromium, start python -m http.server 8099 -d frontend/public, then run python checks/desk_browser.py in a second terminal. The browser test mocks discovery responses and writes desktop and mobile screenshots. Separately verify a real scan and the workspace links with both servers running.
+
+Notes live in memory only. Export before leaving. Numeric citation checks only verify membership in the retrieved record set. Inspect each source for factual support. Existing stored legacy opportunity entries are unchanged.

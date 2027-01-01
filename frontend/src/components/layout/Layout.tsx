@@ -20,6 +20,7 @@ export const Layout: React.FC = () => {
         <LiveStreamTicker />
         <TopNav onOpenSidebar={() => setSidebarOpen(true)} />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          <a className="inline-block mb-4 text-sm text-sky-300 hover:underline" href="/desk.html">← Research desk</a>
           <Outlet />
         </main>
       </div>
@@ -31,4 +32,3 @@ export const Layout: React.FC = () => {
     </div>
   );
 };
-

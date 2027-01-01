@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research desk · Scoutboard Intelligence</title>
+<link rel="stylesheet" href="/desk.css">
+<script defer src="/desk.js"></script>
+</head>
+<body>
+<header><a class="brand" href="/desk.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#ce4526"/><path d="M4 22L15 8l-3 11 11-8-6 14 13-9" fill="none" stroke="white" stroke-width="2.4"/></svg>Scoutboard</a>
+<nav><a href="/sources">Sources</a><a href="/briefings">Briefings</a><a href="/overview">Workspace ↗</a></nav></header>
+<main>
+<section class="cover">
+<svg id="print" viewBox="0 0 640 320" aria-hidden="true" preserveAspectRatio="xMidYMax meet"></svg>
+<div class="intro"><small>Market intelligence &nbsp; / &nbsp; Research desk</small>
+<h1>What keeps<br>coming <i>up?</i></h1>
+<p>Find recurring problems in your collection. Read the original accounts before deciding what to build.</p>
+<div class="actions"><button id="scan">Scan collection &nbsp; ↗</button><button class="plain" id="sample">Explore example</button></div>
+</div></section>
+<section id="desk" aria-label="Research results">
+<div class="bar"><h2>Field notes</h2><label>Recent records <select id="size"><option>100</option><option selected>500</option><option>1000</option></select></label><button id="method" class="plain">Methodology</button></div>
+<div id="status" role="status">Choose a scan to review your stored records.</div>
+<div id="results" hidden>
+<div class="tools"><input type="search" id="search" aria-label="Filter results" placeholder="Filter by topic or source…"><select id="sort" aria-label="Sort results"><option value="evidence_score">Highest evidence score</option><option value="source_host_count">Most source domains</option><option value="support_count">Most records</option></select></div>
+<div class="columns"><div id="list"></div><article id="detail"></article></div>
+</div>
+</section>
+<footer>Scoutboard Intelligence <a href="/collection">Manage collection ↗</a></footer>
+</main>
+<dialog><form method="dialog"><button class="plain">Close ×</button></form><h2>Reading the evidence</h2>
+<p>A scan groups similar accounts from your stored records. It does not fetch new pages. Add sources in the workspace to expand your collection.</p>
+<p>Scores rank the strength of a group on a 0–100 scale. They do not predict sales. Two domains may repeat the same story. Check dates, authors and original links before drawing conclusions.</p>
+<p>Review notes stay in this browser tab until you reload. Export a brief to keep them.</p><div id="limits"></div></dialog>
+</body></html>

@@ -39,15 +39,24 @@ async def run_rule_now(rule_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Automation rule not found")
 
     result = {}
+    status = "success"
     if rule.action_type == "sync_sources":
         sources = db.query(Source).filter(Source.status == "active").all()
         synced = []
         for s in sources:
             try:
                 job = await run_collection_job(db=db, source_id=s.id, trigger_type="automation")
-                synced.append({"source": s.name, "saved": job.records_saved})
+                if job.status == "failed":
+                    synced.append({"source": s.name, "error": "Collection failed"})
+                else:
+                    synced.append({"source": s.name, "saved": job.records_saved})
             except Exception as e:
                 synced.append({"source": s.name, "error": str(e)})
+        failures = sum("error" in entry for entry in synced)
+        if not synced:
+            status = "skipped"
+        elif failures:
+            status = "failed" if failures == len(synced) else "partial"
         result["synced_sources"] = synced
 
     elif rule.action_type == "run_gap_detection":
@@ -56,7 +65,7 @@ async def run_rule_now(rule_id: int, db: Session = Depends(get_db)):
 
     rule.last_run_at = datetime.utcnow()
     db.commit()
-    return {"status": "success", "executed_at": rule.last_run_at, "details": result}
+    return {"status": status, "executed_at": rule.last_run_at, "details": result}
 
 @router.delete("/rules/{rule_id}")
 def delete_rule(rule_id: int, db: Session = Depends(get_db)):
@@ -66,4 +75,3 @@ def delete_rule(rule_id: int, db: Session = Depends(get_db)):
     db.delete(rule)
     db.commit()
     return {"message": "Automation rule deleted"}
-

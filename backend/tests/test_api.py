@@ -125,7 +125,11 @@ async def test_ai_assistant_synthesis(async_client):
     assert resp.status_code == 200
     ans = resp.json()
     assert "answer" in ans
-    assert ans["is_ai_generated"] is True
+    if ans["provider"] == "local_engine":
+        assert ans["is_ai_generated"] is False
+        assert "consistent developer focus" not in ans["answer"]
+    else:
+        assert ans["is_ai_generated"] and ans["citations"]
 
 @pytest.mark.asyncio
 async def test_analytics_metrics(async_client):

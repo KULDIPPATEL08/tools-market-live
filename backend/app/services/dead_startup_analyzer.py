@@ -117,7 +117,7 @@ def analyze_dead_startup_gaps(db: Session) -> List[Gap]:
                 f"WHY IT FAILED: {item['failure_reason']}\n"
                 f"UNMET MARKET NEED: {item['unmet_need']}\n"
                 f"COMPETITIVE MOAT: {item['moat']}\n"
-                f"OPPORTUNITY SCORE: {item['opportunity_score']}/100 | DIFFICULTY: {item['difficulty']}\n"
+                f"EDITORIAL EXAMPLE SCORE (PRESET): {item['opportunity_score']}/100 | DIFFICULTY: {item['difficulty']}\n"
                 f"REBOOT BLUEPRINT: {item['opportunity_blueprint']}"
             )
             gap = Gap(
@@ -174,4 +174,3 @@ def analyze_dead_startup_gaps(db: Session) -> List[Gap]:
         db.commit()
 
     return created_gaps
-
