@@ -12,7 +12,7 @@ export function OverviewDashboard() {
   const projects = useQuery({ ...poll, queryKey: ['research-projects-overview'], queryFn: () => api.getProjects() });
   const feeds = [metrics, records, sources, gaps, projects];
   const busy = feeds.some(q => q.isFetching);
-  const failed = feeds.filter(q => q.isError).map(q => q.queryKey[0]);
+  const failed = ['metrics', 'records', 'sources', 'gaps', 'projects'].filter((_, i) => feeds[i]?.isError);
   const updated = Math.min(...feeds.map(q => q.dataUpdatedAt));
   return <div className="space-y-5 text-zinc-100">
     <div className="rounded-3xl bg-gradient-to-br from-emerald-950 to-zinc-900 border border-emerald-200/20 p-6 sm:p-9">
