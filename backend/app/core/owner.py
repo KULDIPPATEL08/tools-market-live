@@ -45,7 +45,7 @@ def protect(app, settings):
                 return JSONResponse({"detail": "Bounded request required"}, 413)
         token = request.cookies.get(COOKIE)
         expires, account = sessions.get(token, (0, None))
-        if path != "/signin" and expires <= monotonic():
+        if path != "/signin" and not (path == "/" and request.method == "GET") and expires <= monotonic():
             if path.startswith("/api/"):
                 return JSONResponse({"detail": "Sign in required"}, 401)
             return RedirectResponse("/signin", status_code=303)

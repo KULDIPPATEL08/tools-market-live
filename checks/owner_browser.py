@@ -61,6 +61,11 @@ def main():
                 errors = []
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.goto(origin)
+                expect(page.locator("h1")).to_contain_text("keep coming up")
+                for width in (375, 1280):
+                    page.set_viewport_size({"width": width, "height": 800})
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.locator(".cta").click()
                 page.wait_for_url("**/signin")
                 page.fill("input[name=password]", password)
                 page.click("form button")

@@ -114,6 +114,8 @@ if os.path.exists(frontend_dist):
         if full_path.startswith("api/"):
             raise HTTPException(404)
         if full_path == "":
+            if production:
+                return FileResponse(os.path.join(frontend_dist, "landing.html"))
             return RedirectResponse("/desk.html")
         file_path = os.path.realpath(os.path.join(frontend_dist, full_path))
         if os.path.commonpath([frontend_dist, file_path]) != frontend_dist:
