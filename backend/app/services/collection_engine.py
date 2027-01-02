@@ -56,17 +56,20 @@ async def run_collection_job(
         if source.type == "rss":
             raw_items = await fetch_rss_feed(source.url)
         elif source.type == "github":
+            from urllib.parse import urlsplit
+            import re as repo_pattern
             query = custom_query or "stars:>1000"
-            if source.url and "github.com" in source.url:
-                # Specific repo or org
-                parts = source.url.rstrip("/").split("/")
-                if len(parts) >= 2:
-                    query = f"repo:{parts[-2]}/{parts[-1]}"
-            elif source.config_json:
+            parsed = urlsplit(source.url or "")
+            parts = parsed.path.strip("/").split("/")
+            if (not custom_query and parsed.hostname in {"github.com", "www.github.com"}
+                    and len(parts) == 2 and all(repo_pattern.fullmatch(r"[A-Za-z0-9_.-]+", part) for part in parts)):
+                query = f"repo:{parts[0]}/{parts[1]}"
+            elif not custom_query and source.config_json:
                 try:
                     cfg = json.loads(source.config_json)
-                    query = cfg.get("query", query)
-                except Exception:
+                    if isinstance(cfg, dict) and isinstance(cfg.get("query"), str) and cfg["query"].strip():
+                        query = cfg["query"].strip()
+                except (TypeError, ValueError):
                     pass
             raw_items = await fetch_github_repositories(query=query)
         elif source.type == "hackernews":
